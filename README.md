@@ -32,6 +32,27 @@ The harness exists to power a disciplined loop, and the discipline is the point:
 4. **A/B.** Pin the baseline, bump the prompt version (a content-addressed cache keyed by prompt version, model, and provider invalidates automatically), rerun, and diff against your predictions.
 5. **Decide.** Ship, iterate, or revert based on whether the predictions held, not on vibes.
 
+```mermaid
+flowchart LR
+  G[Generator prompt vN] --> C[Candidates]
+  C --> H[Human Yes/No<br/>ground truth]
+  C --> J[LLM judge<br/>verdict + sub-checks]
+  H --> S{Split rationales}
+  S -->|addressable| K[Calibrate: confusion matrix,<br/>Cohen's kappa, per-rule failures]
+  S -->|not addressable| X[Excluded from calibration]
+  J --> K
+  K --> D[Disagreement table]
+  D --> O[Observe: dominant cluster]
+  O --> Dg[Diagnose: prompt rule, file:line]
+  Dg --> Hy[Hypothesize: predicted metric moves]
+  Hy --> AB[A/B: pin baseline, bump prompt version]
+  AB --> Dec{Predictions held?}
+  Dec -->|ship| G
+  Dec -->|revert / iterate| Dg
+```
+
+One documented cycle: κ 0.20 → 0.37, false approvals 50% → 33%, recall held at 0.80.
+
 ## The result
 
 In one documented cycle, the dominant failure was a cluster the human labeled as fabricated work-history connections. I traced it to a single rule in the generator prompt that treated a shared employer as sufficient evidence of a real connection, when the human required more. I wrote down five predicted metric moves, tightened that one rule, and reran.
